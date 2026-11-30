@@ -1,7 +1,7 @@
-// fighters.js — the two original fighters of Tidebreak Brawl and their move data.
-// Every move has a distinct reach and recovery, so a match-up can be learned:
-// Marlo hits fast and close with his cutlass; Sable pokes from far away with
-// her tide-spear but pays for a miss with long recovery.
+// fighters.js — the roster and the rules of a body: four original fighters
+// with four different weapons. Every move lists its full range (startup /
+// active / recover frames), damage and reach in pixels, so ranges are real,
+// learnable facts of the game rather than decoration.
 
 export const ARENA = {
   width: 1280,
@@ -9,92 +9,112 @@ export const ARENA = {
   floorY: 612,
   minX: 70,
   maxX: 1210,
+  gravity: 0.8,
+  roundSeconds: 60,
+  roundsToWin: 2,
+  meterMax: 100,
+  specialCost: 50,
+  superCost: 100,
 };
 
-export const FIGHTER_DEFS = [
+export const FIGHTERS = [
   {
-    id: 'marlo',
-    name: 'MARLO',
-    title: 'the Ember Corsair',
-    body: '#c93b2e',
-    trim: '#f2a541',
-    skin: '#e8b08a',
-    hat: '#5d2320',
-    weapon: 'cutlass',
-    speed: 6.4,
-    jumpPower: 17.5,
-    maxHealth: 100,
+    id: 'marlo', name: 'MARLO', title: 'the Ember Corsair',
+    weapon: 'cutlass', weaponName: 'Ember Cutlass', hat: 'tricorn',
+    coat: '#c8433a', trim: '#f2a541', skin: '#e8b08a',
+    speed: 4.4, jump: 13.5, hp: 100,
+    ratings: { POW: 3, SPD: 4, RNG: 2 },
     moves: {
-      light: { name: 'Ember Slash', damage: 6, range: 118, startup: 5, active: 6, recovery: 10, knockback: 5, meterGain: 6 },
-      heavy: { name: 'Gaff Hook', damage: 11, range: 142, startup: 11, active: 7, recovery: 20, knockback: 11, meterGain: 9 },
-      special: { name: 'Ember Shot', damage: 9, range: 900, startup: 13, active: 0, recovery: 24, knockback: 7, meterGain: 0, cost: 50, projectileSpeed: 13, projectileColor: '#ff9c41' },
+      light:   { name: 'Ember Slash',   startup: 5,  active: 4, recover: 8,  damage: 6,  reach: 62 },
+      heavy:   { name: 'Gaff Hook',     startup: 11, active: 5, recover: 16, damage: 12, reach: 70 },
+      special: { name: 'Ember Shot',    startup: 12, active: 0, recover: 18, damage: 8,  reach: 0, projectileSpeed: 8.5, color: '#ff9a3c' },
+      super:   { name: 'Ember Tempest', startup: 14, active: 0, recover: 22, damage: 16, reach: 0, projectileSpeed: 11,  color: '#ffd23c' },
     },
-    controlsLabel: 'A/D move · W jump · S block · F slash · G hook · H ember shot',
+    blurb: 'Fast blade, short reach. Rules the close game.',
   },
   {
-    id: 'sable',
-    name: 'SABLE',
-    title: 'the Tide Ranger',
-    body: '#1f7a8c',
-    trim: '#9be3d8',
-    skin: '#c98d64',
-    hat: '#0e3a4a',
-    weapon: 'tide-spear',
-    speed: 5.8,
-    jumpPower: 18.5,
-    maxHealth: 100,
+    id: 'sable', name: 'SABLE', title: 'the Tide Ranger',
+    weapon: 'spear', weaponName: 'Tide Spear', hat: 'hood',
+    coat: '#2e7f86', trim: '#bfeef2', skin: '#8a5a3b',
+    speed: 3.7, jump: 12.5, hp: 100,
+    ratings: { POW: 3, SPD: 3, RNG: 5 },
     moves: {
-      light: { name: 'Tide Jab', damage: 5, range: 168, startup: 6, active: 6, recovery: 12, knockback: 4, meterGain: 6 },
-      heavy: { name: 'Breaker Sweep', damage: 12, range: 188, startup: 14, active: 8, recovery: 26, knockback: 13, meterGain: 10 },
-      special: { name: 'Tide Bolt', damage: 9, range: 900, startup: 13, active: 0, recovery: 24, knockback: 7, meterGain: 0, cost: 50, projectileSpeed: 14, projectileColor: '#7fe7ff' },
+      light:   { name: 'Tide Jab',       startup: 7,  active: 4, recover: 10, damage: 6,  reach: 96 },
+      heavy:   { name: 'Breaker Sweep',  startup: 14, active: 6, recover: 20, damage: 13, reach: 108 },
+      special: { name: 'Tide Bolt',      startup: 13, active: 0, recover: 20, damage: 9,  reach: 0, projectileSpeed: 9.5, color: '#7fe7f2' },
+      super:   { name: 'Maelstrom Lance', startup: 16, active: 0, recover: 24, damage: 18, reach: 0, projectileSpeed: 12,  color: '#bffcff' },
     },
-    controlsLabel: '←/→ move · ↑ jump · ↓ block · , jab · . sweep · / tide bolt',
+    blurb: 'The longest weapon on the pier. Slow to recover.',
+  },
+  {
+    id: 'brine', name: 'BRINE', title: 'the Storm Brawler',
+    weapon: 'anchor', weaponName: 'Anchor Gauntlets', hat: 'bandana',
+    coat: '#5b4a8a', trim: '#cfc4f2', skin: '#6e4630',
+    speed: 3.1, jump: 11.5, hp: 118,
+    ratings: { POW: 5, SPD: 2, RNG: 2 },
+    moves: {
+      light:   { name: 'Harbour Hook',   startup: 8,  active: 4, recover: 12, damage: 8,  reach: 56 },
+      heavy:   { name: 'Anchor Drop',    startup: 17, active: 6, recover: 24, damage: 19, reach: 64 },
+      special: { name: 'Chain Toss',     startup: 15, active: 0, recover: 22, damage: 10, reach: 0, projectileSpeed: 7.5,  color: '#cfc4f2' },
+      super:   { name: 'Wrecking Chain', startup: 18, active: 0, recover: 26, damage: 24, reach: 0, projectileSpeed: 10,   color: '#efeaff' },
+    },
+    blurb: 'Slow, huge, hard to kill. One Anchor Drop ends arguments.',
+  },
+  {
+    id: 'vex', name: 'VEX', title: 'the Mist Duelist',
+    weapon: 'daggers', weaponName: 'Twin Mist Daggers', hat: 'mask',
+    coat: '#3f6e4e', trim: '#d8f2c4', skin: '#d9a066',
+    speed: 5.2, jump: 14.5, hp: 88,
+    ratings: { POW: 2, SPD: 5, RNG: 1 },
+    moves: {
+      light:   { name: 'Mist Flick',     startup: 3,  active: 3, recover: 6,  damage: 4,  reach: 48 },
+      heavy:   { name: 'Cross Shear',    startup: 9,  active: 4, recover: 13, damage: 10, reach: 54 },
+      special: { name: 'Mist Dart',      startup: 10, active: 0, recover: 15, damage: 7,  reach: 0, projectileSpeed: 10.5, color: '#c4f2d8' },
+      super:   { name: 'Phantom Flurry', startup: 12, active: 0, recover: 20, damage: 14, reach: 0, projectileSpeed: 13,   color: '#eafff2' },
+    },
+    blurb: 'Featherweight and lightning quick. Gone before you swing.',
   },
 ];
 
-let nextSparkId = 1;
+export function fighterById(id) {
+  return FIGHTERS.find((f) => f.id === id) || FIGHTERS[0];
+}
 
+// A fighter body: position, velocity, the move it is in the middle of, and
+// the display state the renderer needs (ghost health trails real health so
+// a big hit stays readable after it lands).
 export function createFighter(def, x, facing) {
   return {
-    def,
-    name: def.name,
-    x,
-    y: ARENA.floorY,
-    vx: 0,
-    vy: 0,
-    facing,
-    health: def.maxHealth,
-    meter: 0,
-    state: 'idle', // idle | walk | jump | attack | hit | block | ko | win
-    stateFrame: 0,
-    currentMove: null,
-    hasHitThisSwing: false,
-    roundsWon: 0,
-    walkCycle: 0,
-    blink: 0,
+    def, x, y: ARENA.floorY, vx: 0, vy: 0, facing,
+    hp: def.hp, maxHp: def.hp, ghostHp: def.hp,
+    meter: 0, rounds: 0,
+    state: 'idle', // idle | attack | hit | ko | dash
+    move: null, moveKind: null, moveT: 0, hasHit: false, projectileSpawned: false,
+    hitT: 0, dashT: 0, dashDir: 0,
+    combo: 0, comboT: 0, comboOf: null, comboWindow: 0, lastMoveWasSuper: false,
+    blocking: false, flashT: 0,
   };
 }
 
-export function startMove(fighter, kind) {
-  const move = fighter.def.moves[kind];
-  if (fighter.state === 'attack' || fighter.state === 'hit' || fighter.state === 'ko') return false;
-  if (move.cost && fighter.meter < move.cost) return false;
-  if (move.cost) fighter.meter -= move.cost;
-  fighter.currentMove = { ...move, kind, frame: 0 };
-  fighter.hasHitThisSwing = false;
-  fighter.state = 'attack';
-  fighter.stateFrame = 0;
-  return true;
+export function startMove(f, kind) {
+  f.state = 'attack';
+  f.moveKind = kind;
+  f.move = f.def.moves[kind];
+  f.moveT = 0;
+  f.hasHit = false;
+  f.projectileSpawned = false;
+  f.dashT = 0;
 }
 
-export function movePhase(fighter) {
-  const m = fighter.currentMove;
-  if (!m) return 'none';
-  if (m.frame < m.startup) return 'startup';
-  if (m.frame < m.startup + m.active) return 'active';
-  return 'recovery';
+// Where in its move a fighter is: 'startup' | 'active' | 'recover' | null.
+export function movePhase(f) {
+  if (f.state !== 'attack' || !f.move) return null;
+  const m = f.move;
+  if (f.moveT < m.startup) return 'startup';
+  if (f.moveT < m.startup + m.active) return 'active';
+  return 'recover';
 }
 
-export function makeSpark(x, y, color, big = false) {
-  return { id: nextSparkId++, x, y, color, life: big ? 16 : 10, maxLife: big ? 16 : 10, big };
+export function moveTotal(m) {
+  return m.startup + m.active + m.recover;
 }

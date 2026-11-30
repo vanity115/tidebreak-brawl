@@ -35,6 +35,10 @@ export class SoundKit {
   heavyHit() { this.blip(160, 40, 0.2, 'square', 0.2); }
   block() { this.blip(900, 700, 0.06, 'triangle', 0.1); }
   shoot() { this.blip(300, 1200, 0.14, 'sawtooth', 0.08); }
+  superShoot() { this.blip(200, 1600, 0.22, 'sawtooth', 0.12); this.blip(1200, 300, 0.2, 'square', 0.06); }
+  dash() { this.blip(500, 900, 0.07, 'triangle', 0.05); }
+  cursor() { this.blip(660, 660, 0.05, 'square', 0.06); }
+  lockIn() { this.blip(520, 1040, 0.12, 'square', 0.09); }
   ko() { this.blip(400, 30, 0.7, 'sawtooth', 0.18); }
   bell() { this.blip(880, 860, 0.3, 'sine', 0.14); }
 }

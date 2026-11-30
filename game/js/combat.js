@@ -1,93 +1,96 @@
-// combat.js — hit resolution: attack reach boxes, blocking, projectiles,
-// hitstop and sparks. A hit only counts during a move's active frames and
-// only once per swing, which is what makes ranges and recovery matter.
+// combat.js — hit resolution: melee reach boxes, blocking with chip
+// damage, projectiles (a SUPER is bigger, faster and chips harder), and
+// the particle effects (sparks, dust, splashes) that sell every hit.
 
-import { ARENA, makeSpark, movePhase } from './fighters.js';
+import { ARENA, movePhase } from './fighters.js';
 
 export class Projectile {
-  constructor(owner, move) {
+  constructor(owner, move, isSuper) {
     this.owner = owner;
+    this.move = move;
+    this.isSuper = isSuper;
     this.x = owner.x + owner.facing * 58;
     this.y = owner.y - 118;
     this.vx = owner.facing * move.projectileSpeed;
-    this.damage = move.damage;
-    this.knockback = move.knockback;
-    this.color = move.projectileColor;
+    this.r = isSuper ? 17 : 10;
     this.dead = false;
-    this.trail = [];
   }
 
   step() {
-    this.trail.push({ x: this.x, y: this.y });
-    if (this.trail.length > 9) this.trail.shift();
     this.x += this.vx;
-    if (this.x < 20 || this.x > ARENA.width - 20) this.dead = true;
+    if (this.x < -30 || this.x > ARENA.width + 30) this.dead = true;
+  }
+
+  hits(f) {
+    if (f === this.owner || f.state === 'ko') return false;
+    const top = f.y - 168, bottom = f.y;
+    return Math.abs(this.x - f.x) < 34 + this.r && this.y > top && this.y < bottom;
   }
 }
 
-export function attackReach(fighter) {
-  const m = fighter.currentMove;
-  const near = fighter.x + fighter.facing * 34;
-  const far = fighter.x + fighter.facing * (34 + m.range);
-  return { left: Math.min(near, far), right: Math.max(near, far), top: fighter.y - 168, bottom: fighter.y - 30 };
+// One melee swing connecting: returns 'hit', 'block' or null (whiff).
+// Blocking is holding away-or-block while standing on the ground; a blocked
+// hit still chips, and a blocked SUPER chips more.
+export function resolveMelee(attacker, defender, fx) {
+  if (attacker.hasHit || movePhase(attacker) !== 'active') return null;
+  const m = attacker.move;
+  const reachEdge = attacker.x + attacker.facing * (44 + m.reach);
+  const near = attacker.facing > 0
+    ? defender.x > attacker.x && defender.x - 30 < reachEdge
+    : defender.x < attacker.x && defender.x + 30 > reachEdge;
+  const heightOk = Math.abs(defender.y - attacker.y) < 120;
+  if (!near || !heightOk) return null;
+  attacker.hasHit = true;
+  return applyHit(attacker, defender, m.damage, fx, false);
 }
 
-export function bodiesOverlap(a, b) {
-  return Math.abs(a.x - b.x) < 74 && Math.abs(a.y - b.y) < 190;
-}
-
-function applyHit(attacker, defender, move, game, pointX) {
-  const blocked = defender.state === 'block' && Math.sign(attacker.x - defender.x) === defender.facing;
-  const chip = blocked ? 1 : 0;
-  const damage = blocked ? chip : move.damage;
-  defender.health = Math.max(0, defender.health - damage);
-  attacker.meter = Math.min(100, attacker.meter + (blocked ? 3 : move.meterGain));
-  defender.meter = Math.min(100, defender.meter + (blocked ? 5 : 4));
-  game.sparks.push(makeSpark(pointX, defender.y - 120, blocked ? '#dfe9ff' : '#ffd166', move.damage >= 10 && !blocked));
+export function applyHit(attacker, defender, damage, fx, fromProjectile) {
+  const blocked = defender.blocking && defender.y >= ARENA.floorY;
+  const chip = fromProjectile && attacker.lastMoveWasSuper ? 3 : 1;
   if (blocked) {
-    game.sound.block();
-    defender.vx = attacker.facing * 2.5;
-    return;
+    defender.hp = Math.max(0, defender.hp - chip);
+    defender.vx = attacker.facing * 2.4;
+    attacker.meter = Math.min(ARENA.meterMax, attacker.meter + 3);
+    spawnSparks(fx, defender.x - attacker.facing * 30, defender.y - 110, '#bfeef2', 6);
+    return 'block';
   }
-  game.sound[move.damage >= 10 ? 'heavyHit' : 'hit']();
-  game.hitstop = move.damage >= 10 ? 7 : 4; // hits stop the action for a few frames
-  game.shake = move.damage >= 10 ? 7 : 3;
-  defender.state = 'hit';
-  defender.stateFrame = 0;
-  defender.currentMove = null;
-  defender.vx = attacker.facing * move.knockback * 0.55;
-  defender.vy = move.damage >= 10 ? -4 : 0;
+  defender.hp = Math.max(0, defender.hp - damage);
+  defender.state = defender.hp <= 0 ? 'ko' : 'hit';
+  defender.hitT = 0;
+  defender.vx = attacker.facing * (damage >= 12 ? 5 : 3);
+  if (defender.y >= ARENA.floorY && damage >= 12) { defender.vy = -4; defender.y -= 1; }
+  defender.flashT = 5;
+  defender.lastHitBy = attacker;
+  attacker.combo = defender.comboOf === attacker && defender.comboWindow > 0 ? attacker.combo + 1 : 1;
+  defender.comboOf = attacker;
+  defender.comboWindow = 55;
+  attacker.comboT = 55;
+  attacker.meter = Math.min(ARENA.meterMax, attacker.meter + 8);
+  defender.meter = Math.min(ARENA.meterMax, defender.meter + 5);
+  spawnSparks(fx, defender.x - attacker.facing * 26, defender.y - 112,
+    damage >= 12 ? '#ffd23c' : '#ffffff', damage >= 12 ? 16 : 10);
+  return 'hit';
 }
 
-export function resolveCombat(game) {
-  const [a, b] = game.fighters;
-  for (const [attacker, defender] of [[a, b], [b, a]]) {
-    if (attacker.state !== 'attack' || attacker.hasHitThisSwing) continue;
-    const move = attacker.currentMove;
-    if (!move || move.cost) continue; // specials travel as projectiles instead
-    if (movePhase(attacker) !== 'active') continue;
-    const reach = attackReach(attacker);
-    const inReach = defender.x > reach.left - 30 && defender.x < reach.right + 30 && defender.y > reach.top - 60 && defender.y - 170 < reach.bottom + 120;
-    if (inReach) {
-      attacker.hasHitThisSwing = true;
-      applyHit(attacker, defender, move, game, defender.x - attacker.facing * 30);
-    }
+export function spawnSparks(fx, x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 1.5 + Math.random() * 4.5;
+    fx.push({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 14 + Math.random() * 10, color, size: 2 + Math.random() * 3 });
   }
-  for (const p of game.projectiles) {
-    p.step();
-    const target = p.owner === a ? b : a;
-    if (!p.dead && Math.abs(p.x - target.x) < 44 && p.y > target.y - 180 && p.y < target.y) {
-      p.dead = true;
-      applyHit(p.owner, target, { damage: p.damage, knockback: p.knockback, meterGain: 0 }, game, p.x);
-    }
-  }
-  game.projectiles = game.projectiles.filter((p) => !p.dead);
 }
 
-export function separateFighters(a, b) {
-  if (!bodiesOverlap(a, b)) return;
-  const push = (74 - Math.abs(a.x - b.x)) / 2 + 0.5;
-  const dir = a.x < b.x ? -1 : 1;
-  a.x += dir * push;
-  b.x -= dir * push;
+export function spawnDust(fx, x, y, n) {
+  for (let i = 0; i < n; i++) {
+    fx.push({ kind: 'dust', x: x + (Math.random() - 0.5) * 30, y, vx: (Math.random() - 0.5) * 1.6, vy: -0.4 - Math.random() * 0.9, life: 22 + Math.random() * 12, color: '#cbb79a', size: 3 + Math.random() * 4 });
+  }
+}
+
+export function stepFx(fx) {
+  for (const p of fx) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.kind === 'spark') p.vy += 0.25;
+    p.life -= 1;
+  }
+  return fx.filter((p) => p.life > 0);
 }
