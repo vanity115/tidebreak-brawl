@@ -23,6 +23,7 @@ export const FIGHTERS = [
     weapon: 'cutlass', weaponName: 'Ember Cutlass', hat: 'tricorn',
     coat: '#c8433a', trim: '#f2a541', skin: '#e8b08a',
     speed: 4.4, jump: 13.5, hp: 100,
+    bulk: 1.0, pants: '#3a3f52',
     ratings: { POW: 3, SPD: 4, RNG: 2 },
     moves: {
       light:   { name: 'Ember Slash',   startup: 5,  active: 4, recover: 8,  damage: 6,  reach: 62 },
@@ -37,6 +38,7 @@ export const FIGHTERS = [
     weapon: 'spear', weaponName: 'Tide Spear', hat: 'hood',
     coat: '#2e7f86', trim: '#bfeef2', skin: '#8a5a3b',
     speed: 3.7, jump: 12.5, hp: 100,
+    bulk: 0.95, pants: '#274b52',
     ratings: { POW: 3, SPD: 3, RNG: 5 },
     moves: {
       light:   { name: 'Tide Jab',       startup: 7,  active: 4, recover: 10, damage: 6,  reach: 96 },
@@ -51,6 +53,7 @@ export const FIGHTERS = [
     weapon: 'anchor', weaponName: 'Anchor Gauntlets', hat: 'bandana',
     coat: '#5b4a8a', trim: '#cfc4f2', skin: '#6e4630',
     speed: 3.1, jump: 11.5, hp: 118,
+    bulk: 1.24, pants: '#3c3450',
     ratings: { POW: 5, SPD: 2, RNG: 2 },
     moves: {
       light:   { name: 'Harbour Hook',   startup: 8,  active: 4, recover: 12, damage: 8,  reach: 56 },
@@ -65,6 +68,7 @@ export const FIGHTERS = [
     weapon: 'daggers', weaponName: 'Twin Mist Daggers', hat: 'mask',
     coat: '#3f6e4e', trim: '#d8f2c4', skin: '#d9a066',
     speed: 5.2, jump: 14.5, hp: 88,
+    bulk: 0.9, pants: '#2c4436',
     ratings: { POW: 2, SPD: 5, RNG: 1 },
     moves: {
       light:   { name: 'Mist Flick',     startup: 3,  active: 3, recover: 6,  damage: 4,  reach: 48 },
@@ -79,6 +83,7 @@ export const FIGHTERS = [
     weapon: 'fan', weaponName: 'Storm Fan', hat: 'crest',
     coat: '#8a4a7a', trim: '#ffe08a', skin: '#c47e4d',
     speed: 4.8, jump: 14, hp: 92,
+    bulk: 0.95, pants: '#5e3355',
     ratings: { POW: 3, SPD: 5, RNG: 3 },
     moves: {
       light:   { name: 'Fan Flick',     startup: 4,  active: 3, recover: 7,  damage: 5,  reach: 58 },

@@ -71,6 +71,20 @@ export class Renderer {
       }
       ctx.stroke();
     }
+    // a distant ship riding out the storm
+    ctx.fillStyle = 'rgba(24,26,48,0.9)';
+    const shipY = 452 + Math.sin(g.time * 0.02) * 2;
+    ctx.beginPath(); ctx.moveTo(1010, shipY); ctx.lineTo(1120, shipY); ctx.lineTo(1102, shipY + 13); ctx.lineTo(1024, shipY + 13); ctx.closePath(); ctx.fill();
+    ctx.fillRect(1060, shipY - 42, 4, 42);
+    ctx.beginPath(); ctx.moveTo(1064, shipY - 40); ctx.lineTo(1096, shipY - 4); ctx.lineTo(1064, shipY - 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,210,60,0.9)'; ctx.fillRect(1032, shipY + 3, 5, 5);
+    // sun glitter on the water
+    ctx.fillStyle = 'rgba(255,205,110,0.5)';
+    for (let i = 0; i < 22; i++) {
+      const gx = 600 + ((i * 67) % 130) + Math.sin(g.time * 0.06 + i * 2.1) * 9;
+      const gy = 486 + (i * 29) % 118;
+      if (Math.sin(g.time * 0.11 + i * 1.7) > 0.1) ctx.fillRect(gx, gy, 9 + (i % 3) * 5, 2);
+    }
     // pier deck
     ctx.fillStyle = '#5a4030'; ctx.fillRect(0, ARENA.floorY, ARENA.width, ARENA.height - ARENA.floorY);
     ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 3;
@@ -85,6 +99,10 @@ export class Renderer {
       ctx.fillStyle = `rgba(255,190,80,${0.3 * flick})`; ctx.beginPath(); ctx.arc(lx, 512, 26, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(lx, 512, 8, 0, Math.PI * 2); ctx.fill();
     }
+    // foreground posts, near the viewer
+    ctx.fillStyle = 'rgba(16,12,20,0.88)';
+    ctx.fillRect(150, 668, 26, 52); ctx.fillRect(1104, 668, 26, 52);
+    ctx.fillRect(138, 660, 50, 10); ctx.fillRect(1092, 660, 50, 10);
     // rain
     ctx.strokeStyle = 'rgba(190,220,255,0.33)'; ctx.lineWidth = 2;
     ctx.beginPath();
@@ -100,43 +118,108 @@ export class Renderer {
   fighter(f, time) {
     const { ctx } = this;
     const d = f.def;
+    const bulk = d.bulk || 1;
     ctx.save();
     ctx.translate(f.x, f.y);
     // ground shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
-    ctx.beginPath(); ctx.ellipse(0, 4, 40, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath(); ctx.ellipse(0, 4, 42 * bulk, 8, 0, 0, Math.PI * 2); ctx.fill();
     if (f.state === 'ko') {
       ctx.rotate(-Math.PI / 2 * 0.92);
       ctx.translate(0, 6);
     }
-    ctx.scale(f.facing, 1);
+    ctx.scale(f.facing * bulk, 1);
     const phase = movePhase(f);
-    const lean = f.state === 'hit' ? -0.12 : f.dashT > 0 ? 0.22 : phase === 'startup' ? -0.06 : phase === 'active' ? 0.1 : 0;
+    const lean = f.state === 'hit' ? -0.14 : f.dashT > 0 ? 0.24 : phase === 'startup' ? -0.08 : phase === 'active' ? 0.13 : 0;
     ctx.rotate(lean);
-    const bob = f.state === 'idle' && f.y >= ARENA.floorY ? Math.sin(time * 0.09 + f.x) * 2 : 0;
+    if (phase === 'active') ctx.translate(5, 0); // lunge into the strike
+    const onFloor = f.y >= ARENA.floorY;
+    const bob = f.state === 'idle' && onFloor ? Math.sin(time * 0.09 + f.x) * 2 : 0;
     ctx.translate(0, bob);
     const block = f.blocking && f.state !== 'ko';
-    // legs
-    ctx.strokeStyle = '#2c2c38'; ctx.lineWidth = 11; ctx.lineCap = 'round';
-    const stride = Math.abs(f.vx) > 0.4 && f.y >= ARENA.floorY ? Math.sin(time * 0.35) * 12 : 0;
-    ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(-10 + stride, 0); ctx.moveTo(0, -62); ctx.lineTo(12 - stride, 0); ctx.stroke();
-    // coat / torso
-    ctx.fillStyle = d.coat; rr(ctx, -24, -128, 48, 70, 10); ctx.fill();
-    ctx.strokeStyle = d.trim; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(-20, -120); ctx.lineTo(20, -70); ctx.stroke();
-    ctx.fillStyle = '#2c2c38'; ctx.fillRect(-24, -66, 48, 8);
-    // head and hat
-    ctx.fillStyle = d.skin; ctx.beginPath(); ctx.arc(2, -146, 17, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#20202c';
-    if (d.hat === 'tricorn') { ctx.beginPath(); ctx.ellipse(2, -158, 27, 8, 0, Math.PI, Math.PI * 2); ctx.fill(); rr(ctx, -12, -172, 28, 12, 4); ctx.fill(); }
-    if (d.hat === 'hood') { ctx.fillStyle = d.coat; ctx.beginPath(); ctx.arc(0, -148, 21, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); }
-    if (d.hat === 'bandana') { ctx.fillStyle = d.trim; ctx.fillRect(-16, -160, 36, 9); ctx.beginPath(); ctx.moveTo(18, -156); ctx.lineTo(30, -146); ctx.lineTo(18, -148); ctx.fill(); }
-    if (d.hat === 'mask') { ctx.fillStyle = d.trim; ctx.fillRect(-14, -150, 34, 8); }
-    if (d.hat === 'crest') { ctx.fillStyle = d.trim; ctx.beginPath(); ctx.moveTo(-6, -160); ctx.quadraticCurveTo(4, -184, 14, -160); ctx.quadraticCurveTo(4, -166, -6, -160); ctx.fill(); }
-    ctx.fillStyle = '#20202c'; ctx.beginPath(); ctx.arc(10, -146, 2.6, 0, Math.PI * 2); ctx.fill();
-    // arms and weapon
+    const W = 24; // torso half-width at the shoulders
+
+    // ---- legs: two-segment, trousers and boots ----
+    const stride = Math.abs(f.vx) > 0.4 && onFloor ? Math.sin(time * 0.35) * 13 : 0;
+    ctx.lineCap = 'round';
+    for (const sgn of [-1, 1]) {
+      const sw = sgn * stride * (sgn > 0 ? 1 : -0.7);
+      const hipX = sgn * 8, hipY = -62;
+      const kneeX = hipX + sw * 0.5 + sgn * 3, kneeY = -32;
+      const footX = onFloor ? hipX + sw : hipX + sgn * 6, footY = onFloor ? 0 : -14;
+      ctx.strokeStyle = d.pants; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(hipX, hipY); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, footY); ctx.stroke();
+      ctx.fillStyle = '#1d1a24';
+      ctx.fillRect(footX - 3, footY - 5, 15, 5); // boot
+    }
+    // Mora's skirt over the legs
+    if (d.weapon === 'fan') {
+      ctx.fillStyle = d.coat;
+      ctx.beginPath(); ctx.moveTo(-17, -66); ctx.lineTo(17, -66); ctx.lineTo(24, -18); ctx.lineTo(-24, -18); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = d.trim; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-24, -19); ctx.lineTo(24, -19); ctx.stroke();
+    }
+
+    // ---- torso: tapered coat, shaded back side, sash and belt ----
+    ctx.fillStyle = d.coat;
+    ctx.beginPath();
+    ctx.moveTo(-W + 3, -64); ctx.lineTo(W - 3, -64); ctx.lineTo(W, -126); ctx.lineTo(-W, -126); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.20)'; // shade away from the foe
+    ctx.beginPath();
+    ctx.moveTo(-W + 3, -64); ctx.lineTo(-2, -64); ctx.lineTo(-2, -126); ctx.lineTo(-W, -126); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = d.trim; ctx.lineWidth = 6; // sash
+    ctx.beginPath(); ctx.moveTo(-W + 2, -118); ctx.lineTo(W - 4, -72); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-W + 2, -112); ctx.lineTo(W - 6, -68); ctx.stroke();
+    ctx.fillStyle = '#241f2c'; ctx.fillRect(-W + 2, -68, (W - 2) * 2, 8); // belt
+    ctx.fillStyle = '#ffd23c'; ctx.fillRect(-3, -67, 7, 6); // buckle
+
+    // ---- back arm (the front arm is drawn with the weapon) ----
+    ctx.strokeStyle = d.coat; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(-12, -118); ctx.lineTo(-20, -94); ctx.stroke();
+    ctx.strokeStyle = d.skin; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(-20, -94); ctx.lineTo(-13, -76); ctx.stroke();
+
+    // ---- head: face, gaze, hat or hair per fighter ----
+    ctx.fillStyle = d.skin; ctx.beginPath(); ctx.arc(2, -146, 16.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.13)';
+    ctx.beginPath(); ctx.arc(-3, -143, 13, 0.4, Math.PI * 0.9); ctx.fill(); // jaw shade
+    ctx.fillStyle = '#1d1a24';
+    ctx.beginPath(); ctx.arc(10, -147, 2.4, 0, Math.PI * 2); ctx.fill(); // eye
+    ctx.strokeStyle = '#1d1a24'; ctx.lineWidth = 2; // determined brow
+    ctx.beginPath(); ctx.moveTo(5, -153); ctx.lineTo(14, -151); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, -136); ctx.lineTo(13, -136); ctx.stroke(); // mouth
+    if (d.hat === 'tricorn') {
+      ctx.fillStyle = '#20202c';
+      ctx.beginPath(); ctx.ellipse(2, -158, 28, 8, 0, Math.PI, Math.PI * 2); ctx.fill();
+      rr(ctx, -13, -174, 30, 13, 5); ctx.fill();
+      ctx.strokeStyle = d.trim; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(2, -158, 28, 8, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    }
+    if (d.hat === 'hood') {
+      ctx.fillStyle = d.coat; ctx.beginPath(); ctx.arc(0, -148, 21.5, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.arc(3, -147, 15, -0.6, 1.9); ctx.fill();
+    }
+    if (d.hat === 'bandana') {
+      ctx.fillStyle = d.trim; ctx.fillRect(-16, -161, 37, 10);
+      const flut = Math.sin(time * 0.22 + f.x) * 3;
+      ctx.beginPath(); ctx.moveTo(-15, -156); ctx.quadraticCurveTo(-26, -148 + flut, -24, -138 + flut); ctx.lineTo(-13, -148); ctx.closePath(); ctx.fill();
+    }
+    if (d.hat === 'mask') {
+      ctx.fillStyle = '#20202c'; // hair spikes above the mask band
+      for (let s = 0; s < 3; s++) { ctx.beginPath(); ctx.moveTo(-8 + s * 8, -160); ctx.lineTo(-4 + s * 8, -170 - (s === 1 ? 3 : 0)); ctx.lineTo(1 + s * 8, -160); ctx.closePath(); ctx.fill(); }
+      ctx.fillStyle = d.trim; ctx.fillRect(-15, -151, 35, 8);
+      ctx.fillStyle = '#1d1a24'; ctx.beginPath(); ctx.arc(10, -147, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    if (d.hat === 'crest') {
+      ctx.fillStyle = '#3a2440'; ctx.beginPath(); ctx.arc(-9, -158, 7, 0, Math.PI * 2); ctx.fill(); // hair bun
+      ctx.fillStyle = d.trim;
+      ctx.beginPath(); ctx.moveTo(-5, -161); ctx.quadraticCurveTo(5, -186, 15, -161); ctx.quadraticCurveTo(5, -168, -5, -161); ctx.fill();
+    }
+
+    // ---- front arm and weapon ----
     this.weapon(f, phase, block);
-    if (f.flashT > 0) { ctx.fillStyle = 'rgba(255,255,255,0.30)'; rr(ctx, -26, -176, 56, 178, 12); ctx.fill(); }
+    if (f.flashT > 0) { ctx.fillStyle = 'rgba(255,255,255,0.30)'; rr(ctx, -27, -178, 58, 180, 12); ctx.fill(); }
     ctx.restore();
   }
 
@@ -144,51 +227,82 @@ export class Renderer {
     const { ctx } = this;
     const d = f.def;
     const ext = block ? 14 : phase === 'active' ? 1 : phase === 'startup' ? -0.35 : phase === 'recover' ? 0.45 : 0.12;
-    // swing arc showing the move's true reach while active
+    // slash trail: a bright swoosh along the swing while the move is live
     if (phase === 'active' && f.move && f.move.reach > 0) {
-      ctx.fillStyle = 'rgba(255,255,255,0.13)';
-      ctx.beginPath(); ctx.moveTo(20, -104);
-      ctx.arc(20, -104, 24 + f.move.reach, -0.85, 0.85); ctx.closePath(); ctx.fill();
+      const R = 26 + f.move.reach;
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(20, -104, R, -0.8, 0.75); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,244,200,0.55)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(20, -104, R, -0.55, 0.7); ctx.stroke();
     }
-    ctx.strokeStyle = d.skin; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    // front arm in two segments, reaching to the weapon hand
     const handX = 22 + (f.move && f.move.reach > 0 ? ext * f.move.reach * 0.45 : ext * 16);
     const handY = -104 + (phase === 'startup' ? -10 : 0);
-    ctx.beginPath(); ctx.moveTo(8, -118); ctx.lineTo(handX, handY); ctx.stroke();
+    const elbX = (10 + handX) / 2 + 2, elbY = (-118 + handY) / 2 + 8;
+    ctx.strokeStyle = d.coat; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(10, -118); ctx.lineTo(elbX, elbY); ctx.stroke();
+    ctx.strokeStyle = d.skin; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(elbX, elbY); ctx.lineTo(handX, handY); ctx.stroke();
     ctx.save(); ctx.translate(handX, handY);
     ctx.strokeStyle = '#d9dee8'; ctx.fillStyle = '#d9dee8'; ctx.lineWidth = 5;
     if (d.weapon === 'cutlass') {
       ctx.rotate(phase === 'active' ? 0.5 : 0.15);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(26, -12, 44, 2); ctx.stroke();
-      ctx.fillStyle = '#f2a541'; ctx.fillRect(-4, -6, 7, 12);
+      ctx.strokeStyle = '#eef2fa'; ctx.lineWidth = 5.5;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(26, -13, 45, 2); ctx.stroke();
+      ctx.strokeStyle = '#9fb2cc'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(2, 2); ctx.quadraticCurveTo(26, -8, 43, 4); ctx.stroke();
+      ctx.fillStyle = '#8a5a28'; ctx.fillRect(-8, -3, 8, 6); // grip
+      ctx.fillStyle = '#f2a541'; ctx.fillRect(-3, -7, 5, 14); // guard
     } else if (d.weapon === 'spear') {
       ctx.rotate(phase === 'active' ? 0 : -0.06);
-      ctx.strokeStyle = '#8a6844'; ctx.beginPath(); ctx.moveTo(-26, 6); ctx.lineTo(64, -4); ctx.stroke();
-      ctx.fillStyle = '#d9dee8'; ctx.beginPath(); ctx.moveTo(64, -4); ctx.lineTo(84, -8); ctx.lineTo(66, 4); ctx.closePath(); ctx.fill();
+      const grd = ctx.createLinearGradient(-26, 0, 64, 0);
+      grd.addColorStop(0, '#6e4c2c'); grd.addColorStop(1, '#a87c4c');
+      ctx.strokeStyle = grd; ctx.lineWidth = 5.5;
+      ctx.beginPath(); ctx.moveTo(-26, 6); ctx.lineTo(64, -4); ctx.stroke();
+      ctx.fillStyle = '#eef2fa';
+      ctx.beginPath(); ctx.moveTo(62, -5); ctx.lineTo(88, -9); ctx.lineTo(64, 3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#9fb2cc'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(64, -4); ctx.lineTo(84, -7); ctx.stroke();
     } else if (d.weapon === 'anchor') {
-      ctx.fillStyle = '#3c4152';
-      rr(ctx, -4, -12, 22, 24, 7); ctx.fill(); // gauntlet fist
+      ctx.fillStyle = '#454b61';
+      rr(ctx, -5, -13, 24, 26, 8); ctx.fill(); // gauntlet fist
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; rr(ctx, -5, -13, 24, 9, 6); ctx.fill();
+      ctx.fillStyle = '#2c3040';
+      for (let kn = 0; kn < 3; kn++) { ctx.beginPath(); ctx.arc(3 + kn * 6, 11, 2.2, 0, Math.PI * 2); ctx.fill(); }
       if (phase === 'active' && f.moveKind === 'heavy') {
-        ctx.strokeStyle = '#3c4152'; ctx.lineWidth = 7;
-        ctx.beginPath(); ctx.moveTo(24, 8); ctx.lineTo(24, 34); ctx.moveTo(8, 26); ctx.quadraticCurveTo(24, 42, 40, 26); ctx.stroke();
+        ctx.strokeStyle = '#454b61'; ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(24, 8); ctx.lineTo(24, 36); ctx.moveTo(7, 27); ctx.quadraticCurveTo(24, 45, 41, 27); ctx.stroke();
       }
     } else if (d.weapon === 'fan') {
       ctx.save(); ctx.rotate(phase === 'active' ? 0.4 : 0.05);
-      ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3;
-      for (let s = -2; s <= 2; s++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, s * 7); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,215,242,0.85)';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 31, -0.45, 0.45); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 3;
+      for (let s = -2; s <= 2; s++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(31, s * 7.5); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,215,242,0.88)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 32, -0.46, 0.46); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = d.trim; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, 32, -0.46, 0.46); ctx.stroke();
       ctx.restore();
+      // second hand holds a closed fan at her hip
+      ctx.strokeStyle = d.skin; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(-12, -114); ctx.lineTo(-22, -88); ctx.stroke();
+      ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-22, -88); ctx.lineTo(-30, -70); ctx.stroke();
     } else { // daggers: one in each hand
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -6); ctx.stroke();
-      ctx.strokeStyle = d.skin; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.moveTo(-4, -116); ctx.lineTo(-20, -94); ctx.stroke();
+      ctx.rotate(phase === 'active' ? 0.3 : 0.05);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(21, -6); ctx.stroke();
+      ctx.strokeStyle = '#8a5a28'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-5, 1); ctx.lineTo(1, -1); ctx.stroke();
+      ctx.strokeStyle = d.skin; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(-6, -114); ctx.lineTo(-21, -93); ctx.stroke();
       ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(-20, -94); ctx.lineTo(-34, -104); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-21, -93); ctx.lineTo(-36, -103); ctx.stroke();
     }
     ctx.restore();
     if (block) { // guard pose: weapon crossed in front
-      ctx.strokeStyle = 'rgba(191,238,242,0.8)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(30, -140); ctx.lineTo(38, -60); ctx.stroke();
+      ctx.strokeStyle = 'rgba(191,238,242,0.85)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(30, -142); ctx.lineTo(39, -58); ctx.stroke();
+      ctx.strokeStyle = 'rgba(191,238,242,0.3)'; ctx.lineWidth = 9;
+      ctx.beginPath(); ctx.moveTo(30, -142); ctx.lineTo(39, -58); ctx.stroke();
     }
   }
 
@@ -232,6 +346,7 @@ export class Renderer {
     const { ctx } = this;
     const w = 470;
     ctx.fillStyle = 'rgba(16,18,32,0.8)'; rr(ctx, x - 6, 18, w + 12, 66, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,60,0.5)'; ctx.lineWidth = 2; rr(ctx, x - 6, 18, w + 12, 66, 10); ctx.stroke();
     ctx.fillStyle = '#3a1522'; rr(ctx, x, 24, w, 26, 7); ctx.fill();
     const gw = w * Math.max(0, f.ghostHp / f.maxHp);
     const hw = w * Math.max(0, f.hp / f.maxHp);
