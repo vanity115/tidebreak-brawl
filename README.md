@@ -1,6 +1,8 @@
 # Tidebreak Brawl
 
 [![make.fun · best-two-player-fighting-game-20261129-1200](https://make.fun/badge/best-two-player-fighting-game-20261129-1200.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/vanity115/tidebreak-brawl/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
+[![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/vanity115/tidebreak-brawl/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 
 An original two-player fighting game that plays offline in a desktop browser from its own files. Two duelists — **Marlo, the Ember Corsair** (fast, close-range cutlass) and **Sable, the Tide Ranger** (long-reach tide-spear) — fight on a storm pier at dusk. Blocking blunts damage to a chip, hits stop the action for a few frames, specials cost 50 meter, and rounds end with a K.O. or the timer: first to win 2 rounds takes the match.
 
