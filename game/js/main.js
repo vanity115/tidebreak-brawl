@@ -16,11 +16,14 @@ import { Keyboard } from './input.js';
 import { Projectile, resolveMelee, applyHit, spawnSparks, spawnDust, stepFx } from './combat.js';
 import { Renderer } from './render.js';
 import { SoundKit } from './audio.js';
+import { CpuBrain, CpuKeys } from './ai.js';
 
 const canvas = document.getElementById('game');
 const renderer = new Renderer(canvas);
 const kb = new Keyboard();
 const sound = new SoundKit();
+const brain = new CpuBrain();
+const cpuKeys = new CpuKeys();
 window.addEventListener('keydown', () => sound.unlock(), { once: false });
 
 const g = {
@@ -31,6 +34,7 @@ const g = {
   bannerTitle: '', bannerSub: '', phaseT: 0,
   hitstop: 0, shake: 0, lightning: 0, nextBolt: 200,
   paused: false, shotMode: false,
+  cpu: false, cpuT: 0,
 };
 
 function setPhase(p) { g.phase = p; g.phaseT = 0; }
@@ -68,11 +72,16 @@ function endRound(winner, how) {
 function updateMenu() {
   const up = kb.pressed(0, 'jump') || kb.pressed(1, 'jump');
   const down = kb.pressed(0, 'block') || kb.pressed(1, 'block');
-  if (up || down) { g.menuIndex = (g.menuIndex + 1) % 2; sound.cursor(); }
+  if (up || down) { g.menuIndex = (g.menuIndex + 1) % 3; sound.cursor(); }
   if (kb.anyPressed('Enter') || kb.pressed(0, 'light') || kb.pressed(1, 'light')) {
     sound.lockIn();
-    if (g.menuIndex === 0) { g.select = { cursors: [0, 1], locked: [false, false] }; setPhase('select'); }
-    else setPhase('howto');
+    if (g.menuIndex === 2) setPhase('howto');
+    else {
+      g.cpu = g.menuIndex === 0;
+      g.cpuT = 0;
+      g.select = { cursors: [0, 1], locked: [false, false] };
+      setPhase('select');
+    }
   }
 }
 
@@ -81,7 +90,18 @@ function updateHowto() {
 }
 
 function updateSelect() {
+  if (g.cpu && g.select.locked[0] && !g.select.locked[1]) {
+    g.cpuT += 1;
+    if (g.cpuT === 25) {
+      let c = Math.floor(Math.random() * FIGHTERS.length);
+      if (c === g.select.cursors[0]) c = (c + 1) % FIGHTERS.length;
+      g.select.cursors[1] = c;
+      sound.cursor();
+    }
+    if (g.cpuT > 50) { g.select.locked[1] = true; sound.lockIn(); }
+  }
   for (let p = 0; p < 2; p++) {
+    if (p === 1 && g.cpu) continue;
     if (!g.select.locked[p]) {
       if (kb.pressed(p, 'left')) { g.select.cursors[p] = (g.select.cursors[p] + FIGHTERS.length - 1) % FIGHTERS.length; sound.cursor(); }
       if (kb.pressed(p, 'right')) { g.select.cursors[p] = (g.select.cursors[p] + 1) % FIGHTERS.length; sound.cursor(); }
@@ -97,8 +117,9 @@ function updateSelect() {
 }
 
 function updateFighter(f, foe, i) {
+  const inp = i === 1 && g.cpu ? cpuKeys : kb;
   const onGround = f.y >= ARENA.floorY;
-  f.blocking = kb.held(i, 'block') && onGround && f.state === 'idle';
+  f.blocking = inp.held(i, 'block') && onGround && f.state === 'idle';
   if (f.flashT > 0) f.flashT -= 1;
   if (f.comboT > 0) f.comboT -= 1; else f.combo = 0;
   if (foe.comboWindow > 0) foe.comboWindow -= 1;
@@ -120,18 +141,18 @@ function updateFighter(f, foe, i) {
   } else {
     // idle: movement, dash, jump, attacks (ground or air)
     let vx = 0;
-    if (kb.held(i, 'left')) vx -= f.def.speed;
-    if (kb.held(i, 'right')) vx += f.def.speed;
+    if (inp.held(i, 'left')) vx -= f.def.speed;
+    if (inp.held(i, 'right')) vx += f.def.speed;
     if (!onGround) vx *= 0.85;
-    const dash = kb.takeDash(i);
+    const dash = inp.takeDash(i);
     if (dash && onGround) { f.dashT = 11; f.dashDir = dash; sound.dash(); spawnDust(g.fx, f.x, f.y, 5); }
     if (f.dashT > 0) { vx = f.dashDir * 11.5; f.dashT -= 1; if (g.time % 3 === 0) spawnDust(g.fx, f.x, f.y, 2); }
     f.vx = vx;
     if (onGround) f.facing = foe.x >= f.x ? 1 : -1;
-    if (kb.pressed(i, 'jump') && onGround) { f.vy = -f.def.jump; spawnDust(g.fx, f.x, f.y, 6); }
-    if (kb.pressed(i, 'light')) { startMove(f, 'light'); sound.swing(); }
-    else if (kb.pressed(i, 'heavy')) { startMove(f, 'heavy'); sound.swing(); }
-    else if (kb.pressed(i, 'special')) {
+    if (inp.pressed(i, 'jump') && onGround) { f.vy = -f.def.jump; spawnDust(g.fx, f.x, f.y, 6); }
+    if (inp.pressed(i, 'light')) { startMove(f, 'light'); sound.swing(); }
+    else if (inp.pressed(i, 'heavy')) { startMove(f, 'heavy'); sound.swing(); }
+    else if (inp.pressed(i, 'special')) {
       if (f.meter >= ARENA.superCost) { f.meter -= ARENA.superCost; f.lastMoveWasSuper = true; startMove(f, 'super'); }
       else if (f.meter >= ARENA.specialCost) { f.meter -= ARENA.specialCost; f.lastMoveWasSuper = false; startMove(f, 'special'); }
     }
@@ -154,6 +175,7 @@ function updateFight() {
   if (g.paused) return;
   if (g.hitstop > 0) { g.hitstop -= 1; return; }
   const [a, b] = g.fighters;
+  if (g.cpu) brain.think(b, a, cpuKeys, g.time);
   updateFighter(a, b, 0);
   updateFighter(b, a, 1);
   // body push-apart
@@ -240,7 +262,7 @@ function stageShot(name) {
   const marlo = () => createFighter(FIGHTERS[0], 430, 1);
   const sable = () => createFighter(FIGHTERS[1], 850, -1);
   if (name === 'select') {
-    g.select = { cursors: [2, 3], locked: [true, false] };
+    g.select = { cursors: [4, 1], locked: [true, false] };
     setPhase('select');
     return;
   }

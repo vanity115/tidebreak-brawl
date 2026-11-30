@@ -132,6 +132,7 @@ export class Renderer {
     if (d.hat === 'hood') { ctx.fillStyle = d.coat; ctx.beginPath(); ctx.arc(0, -148, 21, Math.PI * 0.95, Math.PI * 2.05); ctx.fill(); }
     if (d.hat === 'bandana') { ctx.fillStyle = d.trim; ctx.fillRect(-16, -160, 36, 9); ctx.beginPath(); ctx.moveTo(18, -156); ctx.lineTo(30, -146); ctx.lineTo(18, -148); ctx.fill(); }
     if (d.hat === 'mask') { ctx.fillStyle = d.trim; ctx.fillRect(-14, -150, 34, 8); }
+    if (d.hat === 'crest') { ctx.fillStyle = d.trim; ctx.beginPath(); ctx.moveTo(-6, -160); ctx.quadraticCurveTo(4, -184, 14, -160); ctx.quadraticCurveTo(4, -166, -6, -160); ctx.fill(); }
     ctx.fillStyle = '#20202c'; ctx.beginPath(); ctx.arc(10, -146, 2.6, 0, Math.PI * 2); ctx.fill();
     // arms and weapon
     this.weapon(f, phase, block);
@@ -170,6 +171,13 @@ export class Renderer {
         ctx.strokeStyle = '#3c4152'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(24, 8); ctx.lineTo(24, 34); ctx.moveTo(8, 26); ctx.quadraticCurveTo(24, 42, 40, 26); ctx.stroke();
       }
+    } else if (d.weapon === 'fan') {
+      ctx.save(); ctx.rotate(phase === 'active' ? 0.4 : 0.05);
+      ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = 3;
+      for (let s = -2; s <= 2; s++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, s * 7); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,215,242,0.85)';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 31, -0.45, 0.45); ctx.closePath(); ctx.fill();
+      ctx.restore();
     } else { // daggers: one in each hand
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(20, -6); ctx.stroke();
       ctx.strokeStyle = d.skin; ctx.lineWidth = 9;
@@ -275,7 +283,7 @@ export class Renderer {
   menu(g) {
     const { ctx } = this;
     this.panelTitle('TIDEBREAK BRAWL', 'a two-player fighting game on a storm pier — same keyboard, first to 2 rounds');
-    const items = ['FIGHT', 'HOW TO PLAY'];
+    const items = ['1 PLAYER', '2 PLAYERS', 'HOW TO PLAY'];
     ctx.font = 'bold 40px system-ui'; ctx.textAlign = 'center';
     items.forEach((label, i) => {
       const y = 250 + i * 74;
@@ -283,10 +291,10 @@ export class Renderer {
       ctx.fillText((g.menuIndex === i ? '▶ ' : '') + label, 640, y);
     });
     ctx.font = '600 20px system-ui'; ctx.fillStyle = '#aebadd';
-    ctx.fillText('W/S or ↑/↓ to choose · ENTER to confirm', 640, 430);
+    ctx.fillText('W/S or ↑/↓ to choose · ENTER to confirm', 640, 478);
     // the roster, standing on the pier
     FIGHTERS.forEach((def, i) => {
-      const fake = { def, x: 290 + i * 235, y: 600, facing: 1, state: 'idle', move: null, moveKind: null, flashT: 0, vx: 0, blocking: false, dashT: 0 };
+      const fake = { def, x: 180 + i * 230, y: 600, facing: 1, state: 'idle', move: null, moveKind: null, flashT: 0, vx: 0, blocking: false, dashT: 0 };
       this.fighter(fake, g.time + i * 20);
       ctx.fillStyle = '#fff'; ctx.font = 'bold 19px system-ui'; ctx.textAlign = 'center';
       ctx.fillText(def.name, fake.x, 648);
@@ -299,7 +307,7 @@ export class Renderer {
     const { ctx } = this;
     this.panelTitle('CHOOSE YOUR FIGHTER', 'P1: A/D + F to lock in · P2: ←/→ + , to lock in');
     FIGHTERS.forEach((def, i) => {
-      const x = 52 + i * 302, y = 176, w = 272, h = 400;
+      const x = 26 + i * 248, y = 176, w = 224, h = 400;
       ctx.fillStyle = 'rgba(18,22,40,0.88)'; rr(ctx, x, y, w, h, 14); ctx.fill();
       const fake = { def, x: x + w / 2, y: y + 218, facing: 1, state: 'idle', move: null, moveKind: null, flashT: 0, vx: 0, blocking: false, dashT: 0 };
       this.fighter(fake, g.time + i * 20);
@@ -329,7 +337,7 @@ export class Renderer {
     });
     ctx.fillStyle = '#dfe6ff'; ctx.font = '600 19px system-ui'; ctx.textAlign = 'center';
     const both = g.select.locked[0] && g.select.locked[1];
-    ctx.fillText(both ? 'Both ready — the storm decides the rest…' : 'Lock in both fighters to start', 640, 640);
+    ctx.fillText(both ? 'Both ready — the storm decides the rest…' : g.cpu ? '1 PLAYER — lock in and the CPU chooses its fighter' : 'Lock in both fighters to start', 640, 640);
   }
 
   howto(g) {

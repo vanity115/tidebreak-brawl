@@ -1,5 +1,5 @@
-// fighters.js — the roster and the rules of a body: four original fighters
-// with four different weapons. Every move lists its full range (startup /
+// fighters.js — the roster and the rules of a body: five original fighters
+// with five different weapons. Every move lists its full range (startup /
 // active / recover frames), damage and reach in pixels, so ranges are real,
 // learnable facts of the game rather than decoration.
 
@@ -73,6 +73,20 @@ export const FIGHTERS = [
       super:   { name: 'Phantom Flurry', startup: 12, active: 0, recover: 20, damage: 14, reach: 0, projectileSpeed: 13,   color: '#eafff2' },
     },
     blurb: 'Featherweight and lightning quick. Gone before you swing.',
+  },
+  {
+    id: 'mora', name: 'MORA', title: 'the Gale Dancer',
+    weapon: 'fan', weaponName: 'Storm Fan', hat: 'crest',
+    coat: '#8a4a7a', trim: '#ffe08a', skin: '#c47e4d',
+    speed: 4.8, jump: 14, hp: 92,
+    ratings: { POW: 3, SPD: 5, RNG: 3 },
+    moves: {
+      light:   { name: 'Fan Flick',     startup: 4,  active: 3, recover: 7,  damage: 5,  reach: 58 },
+      heavy:   { name: 'Gale Arc',      startup: 12, active: 5, recover: 15, damage: 11, reach: 66 },
+      special: { name: 'Gale Disc',     startup: 11, active: 0, recover: 16, damage: 8,  reach: 0, projectileSpeed: 10,   color: '#ffd7f2' },
+      super:   { name: 'Cyclone Waltz', startup: 13, active: 0, recover: 21, damage: 15, reach: 0, projectileSpeed: 12.5, color: '#fff0fa' },
+    },
+    blurb: 'A dancer on the gale — quick feet, quicker fan.',
   },
 ];
 
