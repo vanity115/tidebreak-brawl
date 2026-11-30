@@ -52,6 +52,8 @@ export function applyHit(attacker, defender, damage, fx, fromProjectile) {
     defender.vx = attacker.facing * 2.4;
     attacker.meter = Math.min(ARENA.meterMax, attacker.meter + 3);
     spawnSparks(fx, defender.x - attacker.facing * 30, defender.y - 110, '#bfeef2', 6);
+    spawnBurst(fx, defender.x - attacker.facing * 30, defender.y - 110, '#bfeef2', 10);
+    spawnText(fx, defender.x, defender.y - 168, '-' + chip, '#bfeef2', 17);
     return 'block';
   }
   defender.hp = Math.max(0, defender.hp - damage);
@@ -67,8 +69,14 @@ export function applyHit(attacker, defender, damage, fx, fromProjectile) {
   attacker.comboT = 55;
   attacker.meter = Math.min(ARENA.meterMax, attacker.meter + 8);
   defender.meter = Math.min(ARENA.meterMax, defender.meter + 5);
-  spawnSparks(fx, defender.x - attacker.facing * 26, defender.y - 112,
-    damage >= 12 ? '#ffd23c' : '#ffffff', damage >= 12 ? 16 : 10);
+  const hx = defender.x - attacker.facing * 26, hy = defender.y - 112;
+  spawnSparks(fx, hx, hy, damage >= 12 ? '#ffd23c' : '#ffffff', damage >= 12 ? 22 : 12);
+  spawnBurst(fx, hx, hy, damage >= 12 ? '#ffd23c' : '#ffffff', damage >= 12 ? 26 : 16);
+  if (damage >= 12) spawnRing(fx, hx, hy, '#ffd23c');
+  if (fromProjectile && attacker.lastMoveWasSuper) { spawnRing(fx, hx, hy, '#fff3b0'); spawnBurst(fx, hx, hy, '#fff3b0', 30); }
+  spawnText(fx, defender.x + (Math.random() - 0.5) * 16, defender.y - 172, '-' + damage,
+    damage >= 12 ? '#ffd23c' : '#ffffff', damage >= 12 ? 25 : 19);
+  if (defender.hp <= 0) { spawnRing(fx, defender.x, defender.y - 100, '#ffffff'); spawnBurst(fx, defender.x, defender.y - 100, '#ffd23c', 40); }
   return 'hit';
 }
 
@@ -78,6 +86,18 @@ export function spawnSparks(fx, x, y, color, n) {
     const sp = 1.5 + Math.random() * 4.5;
     fx.push({ kind: 'spark', x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 14 + Math.random() * 10, color, size: 2 + Math.random() * 3 });
   }
+}
+
+export function spawnBurst(fx, x, y, color, size) {
+  fx.push({ kind: 'burst', x, y, vx: 0, vy: 0, life: 11, color, size: size * 0.4, grow: size * 0.16 });
+}
+
+export function spawnRing(fx, x, y, color) {
+  fx.push({ kind: 'ring', x, y, vx: 0, vy: 0, life: 16, color, size: 6, grow: 3.4 });
+}
+
+export function spawnText(fx, x, y, text, color, size) {
+  fx.push({ kind: 'text', x, y, vx: (Math.random() - 0.5) * 0.6, vy: -1.15, life: 34, color, size, text });
 }
 
 export function spawnDust(fx, x, y, n) {
@@ -90,6 +110,7 @@ export function stepFx(fx) {
   for (const p of fx) {
     p.x += p.vx; p.y += p.vy;
     if (p.kind === 'spark') p.vy += 0.25;
+    if (p.kind === 'burst' || p.kind === 'ring') p.size += p.grow;
     p.life -= 1;
   }
   return fx.filter((p) => p.life > 0);

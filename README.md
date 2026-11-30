@@ -36,7 +36,7 @@ Dash: double-tap a direction. Pause: ESC or P. Every character's moves have thei
 - `game/js/ai.js` — the CPU opponent for 1 PLAYER mode
 - `game/js/input.js` — two players on one keyboard, double-tap dash detection
 - `game/js/combat.js` — reach boxes, blocking, projectiles and SUPERs, particles
-- `game/js/render.js` — the pier stage (rain, lightning, lighthouse), fighter poses, HUD, menu and select screens
+- `game/js/render.js` — the pier stage (rain, lightning bolts, lighthouse, sea foam), the articulated fighter models, hit bursts, damage numbers, HUD, menu and select screens
 - `game/js/audio.js` — synthesized sound effects (no audio files)
 - `game/js/main.js` — menu/select/fight state machine, rounds, the loop, screenshot scenes (`?shot=select|faceoff|clash|super|finish`)
 - `main.ts` — the hand-in program: copies `game/` and `screenshots/` to the output folder and writes `dossier.json` with the vendored make.fun library in `vendor/`
